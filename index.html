@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SheetMind AI | Autonomous Excel & Spreadsheet AI Assistant</title>
+  <meta name="description" content="Chat with your Excel and CSV files, generate automated insights, calculate metrics, and edit spreadsheets with AI.">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS (Excel Parser/Generator) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Marked.js (Markdown renderer) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- Chart.js (Data Visualizations) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="h-full bg-slate-950 text-slate-100 flex flex-col font-sans antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- Navigation Bar -->
+  <header class="h-16 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 md:px-6 flex items-center justify-between shrink-0 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+        <i data-lucide="file-spreadsheet" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-bold text-white tracking-tight">SheetMind AI</h1>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold uppercase tracking-wider">Public Edition</span>
+        </div>
+        <p class="text-xs text-slate-400 hidden sm:block">AI-Powered Excel Analysis, Querying & Reports</p>
+      </div>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="flex items-center gap-2 md:gap-3">
+      <!-- Quick Chart Modal Button (Visible when file loaded) -->
+      <button id="btn-open-chart" class="hidden text-xs flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition shadow-sm">
+        <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
+        <span class="hidden sm:inline">Visual Charts</span>
+      </button>
+
+      <!-- Export Button (Visible when file loaded) -->
+      <button id="btn-export-top" class="hidden text-xs flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition shadow-lg shadow-emerald-600/20">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Export .xlsx</span>
+      </button>
+
+      <!-- Webhook Config Settings -->
+      <button id="btn-config" class="text-xs flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition" title="Connection Settings">
+        <i data-lucide="settings-2" class="w-4 h-4 text-slate-400"></i>
+        <span class="hidden md:inline">API Config</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile View Switcher Tabs -->
+  <div class="lg:hidden flex border-b border-slate-800 bg-slate-900 text-xs shrink-0">
+    <button id="tab-btn-data" class="flex-1 py-2.5 text-center font-semibold border-b-2 border-emerald-500 text-emerald-400 flex items-center justify-center gap-1.5">
+      <i data-lucide="table" class="w-3.5 h-3.5"></i>
+      <span>Spreadsheet Data</span>
+    </button>
+    <button id="tab-btn-chat" class="flex-1 py-2.5 text-center font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5">
+      <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+      <span>AI Assistant</span>
+    </button>
+  </div>
+
+  <!-- Main Split Dashboard -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+    
+    <!-- LEFT PANEL: Data Table & File Management -->
+    <section id="panel-data" class="flex-1 lg:w-3/5 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800 bg-slate-950 overflow-hidden">
+      
+      <!-- Upload Empty State -->
+      <div id="upload-container" class="flex-1 flex flex-col items-center justify-center p-6 md:p-12 text-center overflow-y-auto">
+        <div id="dropzone" class="w-full max-w-lg border-2 border-dashed border-slate-700 hover:border-emerald-500 rounded-3xl p-8 md:p-12 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 bg-slate-900/40 hover:bg-slate-900/80 group shadow-2xl">
+          <input type="file" id="file-input" accept=".xlsx, .xls, .csv" class="hidden">
+          
+          <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-6 group-hover:scale-110 transition duration-300 shadow-inner">
+            <i data-lucide="upload-cloud" class="w-10 h-10"></i>
+          </div>
+
+          <h3 class="text-lg font-bold text-white mb-2">Upload your Excel or CSV File</h3>
+          <p class="text-xs text-slate-400 max-w-sm mb-6 leading-relaxed">
+            Drag & drop your file here, or click to browse. We support <span class="text-emerald-400 font-mono">.xlsx</span>, <span class="text-emerald-400 font-mono">.xls</span>, and <span class="text-emerald-400 font-mono">.csv</span> formats.
+          </p>
+
+          <button class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-600/30 transition flex items-center gap-2">
+            <i data-lucide="file-plus" class="w-4 h-4"></i>
+            <span>Select File</span>
+          </button>
+        </div>
+
+        <!-- Sample Datasets -->
+        <div class="mt-8 flex flex-col items-center gap-3">
+          <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Or try with sample data</span>
+          <div class="flex flex-wrap gap-2 justify-center">
+            <button id="btn-sample-sales" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white transition flex items-center gap-1.5">
+              📈 Sales Performance
+            </button>
+            <button id="btn-sample-expenses" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white transition flex items-center gap-1.5">
+              💳 Business Expenses
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loaded Spreadsheet Workspace -->
+      <div id="table-container" class="hidden flex-1 flex flex-col overflow-hidden">
+        
+        <!-- Sheet Bar & Search Filter -->
+        <div class="px-4 py-3 border-b border-slate-800 bg-slate-900 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          
+          <!-- Sheet Tabs -->
+          <div class="flex items-center gap-1.5 overflow-x-auto max-w-md py-0.5" id="sheet-tabs">
+            <!-- Populated Dynamically -->
+          </div>
+
+          <!-- Quick Search & Row Count -->
+          <div class="flex items-center gap-2">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
+              <input 
+                type="text" 
+                id="table-search" 
+                placeholder="Filter table rows..." 
+                class="bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1 text-xs text-slate-200 placeholder-slate-500 outline-none focus:border-emerald-500 w-36 sm:w-48 transition"
+              >
+            </div>
+
+            <span id="row-count-badge" class="text-[11px] font-mono px-2 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">0 rows</span>
+
+            <button id="btn-change-file" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition" title="Upload another file">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Data Grid Table -->
+        <div class="flex-1 overflow-auto bg-slate-950" id="table-scroll-area">
+          <table class="w-full text-left text-xs border-collapse font-mono" id="excel-preview-table">
+            <!-- Headers and rows rendered via JS -->
+          </table>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: AI Conversational Copilot -->
+    <section id="panel-chat" class="hidden lg:flex flex-1 lg:w-2/5 flex-col bg-slate-900/60 backdrop-blur overflow-hidden">
+      
+      <!-- Chat Header -->
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-900/90">
+        <div class="flex items-center gap-2.5">
+          <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
+          <div>
+            <h2 class="text-xs font-bold text-white uppercase tracking-wider">AI Analyst Copilot</h2>
+            <p class="text-[11px] text-slate-400" id="active-file-status">No spreadsheet loaded</p>
+          </div>
+        </div>
+
+        <button id="btn-clear-chat" class="text-[11px] text-slate-400 hover:text-slate-200 transition flex items-center gap-1">
+          <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+          <span>Clear History</span>
+        </button>
+      </div>
+
+      <!-- Messages Stream -->
+      <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4" id="chat-messages">
+        
+        <!-- Welcome Prompt Card -->
+        <div class="flex gap-3 max-w-xl">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
+            <i data-lucide="bot" class="w-4 h-4"></i>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-sm p-4 text-xs md:text-sm text-slate-200 leading-relaxed shadow-md">
+            <p class="font-bold text-emerald-400 mb-1">Welcome to SheetMind AI!</p>
+            <p class="text-slate-300 text-xs mb-3">Upload your Excel or CSV file on the left, and you can instruct me to:</p>
+            <ul class="text-xs space-y-1.5 text-slate-400 list-disc list-inside">
+              <li>Calculate revenue, totals, averages, and group aggregations</li>
+              <li>Filter, query, and search for specific transactions or customers</li>
+              <li>Generate executive summary reports with markdown tables</li>
+              <li>Identify top performers, outliers, and data anomalies</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div id="quick-prompts" class="px-4 py-2 flex items-center gap-2 overflow-x-auto shrink-0 border-t border-slate-800/80 bg-slate-900/50">
+        <button class="quick-btn text-[11px] px-3 py-1.5 rounded-full border border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-300 whitespace-nowrap transition">
+          📊 Executive Summary
+        </button>
+        <button class="quick-btn text-[11px] px-3 py-1.5 rounded-full border border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-300 whitespace-nowrap transition">
+          📈 Top 5 Highest Rows
+        </button>
+        <button class="quick-btn text-[11px] px-3 py-1.5 rounded-full border border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-300 whitespace-nowrap transition">
+          🔍 Find Missing / Null Values
+        </button>
+        <button class="quick-btn text-[11px] px-3 py-1.5 rounded-full border border-slate-700 bg-slate-800/90 hover:bg-slate-700 text-slate-300 whitespace-nowrap transition">
+          💾 Export as Excel
+        </button>
+      </div>
+
+      <!-- Chat Input Form -->
+      <div class="p-4 border-t border-slate-800 bg-slate-900 shrink-0">
+        <form id="chat-form" class="flex gap-2 items-center">
+          <input 
+            type="text" 
+            id="chat-input" 
+            placeholder="Ask anything about your data (e.g. 'What is the total revenue by region?')..." 
+            autocomplete="off"
+            class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl px-4 py-3 text-xs md:text-sm text-slate-100 placeholder-slate-500 outline-none transition shadow-inner"
+          >
+          <button 
+            type="submit" 
+            id="btn-send" 
+            class="h-11 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium flex items-center justify-center transition shadow-lg shadow-emerald-600/30"
+          >
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </form>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Modal: Visual Charts -->
+  <div id="modal-chart" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-400"></i>
+          Automated Chart Generator
+        </h3>
+        <button id="btn-close-chart" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">X-Axis (Category / Label)</label>
+          <select id="chart-x-axis" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 outline-none focus:border-emerald-500"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">Y-Axis (Numeric Values)</label>
+          <select id="chart-y-axis" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 outline-none focus:border-emerald-500"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">Chart Type</label>
+          <select id="chart-type" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 outline-none focus:border-emerald-500">
+            <option value="bar">Bar Chart</option>
+            <option value="line">Line Chart</option>
+            <option value="pie">Pie Chart</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="h-64 sm:h-80 w-full bg-slate-950 rounded-xl p-4 border border-slate-800 flex items-center justify-center">
+        <canvas id="active-chart-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: API Settings -->
+  <div id="modal-settings" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="server" class="w-4 h-4 text-emerald-400"></i>
+          n8n Backend Webhook Configuration
+        </h3>
+        <button id="btn-close-modal" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Connect this website to your active n8n instance. Paste your **Chat Trigger Webhook URL** below.
+      </p>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">n8n Chat Webhook URL</label>
+        <input 
+          type="url" 
+          id="webhook-url-input" 
+          placeholder="https://your-n8n-domain.com/webhook/05c7da6e-2bb6-4a26-94df-d5420166f1c0/chat" 
+          class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-xs text-slate-100 placeholder-slate-600 outline-none transition font-mono"
+        >
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-save-webhook" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition shadow-lg shadow-emerald-600/30">
+          Save Configuration
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

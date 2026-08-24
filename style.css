@@ -1,0 +1,67 @@
+/* Custom scrollbar and table aesthetics */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(51, 65, 85, 0.8);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.6);
+}
+
+/* Table styling */
+#excel-preview-table th {
+  position: sticky;
+  top: 0;
+  background-color: #0f172a;
+  color: #94a3b8;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-bottom: 1px solid #334155;
+  border-right: 1px solid #1e293b;
+  white-space: nowrap;
+  z-index: 10;
+}
+
+#excel-preview-table td {
+  padding: 6px 12px;
+  border-bottom: 1px solid #1e293b;
+  border-right: 1px solid #1e293b;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+#excel-preview-table tr:hover td {
+  background-color: rgba(30, 41, 59, 0.6);
+}
+
+/* Markdown rendered text styling in chat */
+.chat-markdown p {
+  margin-bottom: 0.5rem;
+}
+.chat-markdown p:last-child {
+  margin-bottom: 0;
+}
+.chat-markdown ul, .chat-markdown ol {
+  margin-left: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+.chat-markdown table {
+  width: 100%;
+  margin: 0.5rem 0;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+.chat-markdown th, .chat-markdown td {
+  border: 1px solid #334155;
+  padding: 4px 8px;
+}
+.chat-markdown th {
+  background-color: #1e293b;
+  color: #34d399;
+}
